@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f4f6, #15181d);
+  --card: light-dark(#ffffff, #1f242b);
+  --text: light-dark(#1c2128, #e4e7eb);
+  --muted: light-dark(#5b6472, #9aa4b2);
+  --line: light-dark(#d5dae1, #353c46);
+  --accent: light-dark(#1d4ed8, #6ea0ff);
+  --on-accent: light-dark(#ffffff, #10141a);
+  --error: light-dark(#b42318, #ff9a8f);
+  --warning: light-dark(#8a5300, #f2b85c);
+  --ok: light-dark(#18703c, #6fd097);
+  font: 15px/1.5 system-ui, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1500px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+h3 { font-size: 0.95rem; margin: 14px 0 4px; }
+p { margin: 6px 0; }
+ul { margin: 6px 0; padding-left: 20px; }
+img { max-width: 100%; display: block; }
+a { color: var(--accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; }

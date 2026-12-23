@@ -1,0 +1,9 @@
+.topbar { padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+.topbar a { color: inherit; font-weight: 600; text-decoration: none; }
+.banner { margin: 12px 16px; padding: 8px 12px; border: 1px solid var(--warning); border-radius: 6px; color: var(--warning); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 0 0 14px; }
+.muted { color: var(--muted); }
+.error { color: var(--error); }
+.warning { color: var(--warning); }
+.ok { color: var(--ok); }
+.tag { border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; }

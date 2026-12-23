@@ -1,0 +1,23 @@
+.topbar { display: flex; gap: 20px; align-items: center; }
+.topbar nav { display: flex; gap: 14px; }
+.topbar a { color: var(--muted); font-weight: 400; }
+.topbar a.current { color: var(--accent); font-weight: 600; }
+
+.conversation { max-width: 960px; margin: 0 auto; }
+.bubble { margin: 0 0 14px auto; width: fit-content; max-width: 80%; padding: 10px 14px; border-radius: 8px; background: var(--accent); color: var(--on-accent); }
+.bubble, .message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.exchange { border-color: var(--accent); }
+
+.action { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.action-pending { border-color: var(--warning); }
+.action-failed { border-color: var(--error); }
+.action-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.action-head code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.action pre.code { max-height: 320px; }
+.actions .reason { flex: 1 1 200px; width: auto; margin: 0; }
+
+.diff { max-height: 460px; overflow: auto; font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; white-space: pre; }
+.diff span { display: block; width: max-content; min-width: 100%; padding: 0 8px; }
+.diff-file, .diff-hunk { color: var(--muted); }
+.diff .diff-add { background: light-dark(#dcf5e4, #17402a); }
+.diff .diff-remove { background: light-dark(#fde2df, #4d2220); }
