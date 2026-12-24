@@ -1,41 +1,15 @@
-from typing import Annotated, Literal
-
 from fastapi import APIRouter
-from pydantic import BaseModel, StringConstraints
 
 from ...agent import queries, review, sessions
 from ...agent.prompts import build_prompt
 from ...agent.replies import submit_reply
 from ...database import SessionLocal
 from ...services.errors import Conflict
+from ..agent_requests import AgentReplyIn, MessageIn, ModeIn, RejectIn, SessionIn
 from ..agent_responses import session_detail, session_summary
 from ..deps import Db
 
-Mode = Literal["ask", "edit"]
-Message = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50_000)]
 router = APIRouter(prefix="/agent", tags=["agent"])
-
-
-class SessionIn(BaseModel):
-    workspace: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
-    mode: Mode = "edit"
-    message: Message
-
-
-class ModeIn(BaseModel):
-    mode: Mode
-
-
-class MessageIn(BaseModel):
-    text: Message
-
-
-class ReplyIn(BaseModel):
-    text: Annotated[str, StringConstraints(min_length=1, max_length=5_000_000)]
-
-
-class RejectIn(BaseModel):
-    reason: Annotated[str, StringConstraints(max_length=5000)] = ""
 
 
 @router.get("/sessions")
@@ -77,7 +51,7 @@ def read_prompt(session_id: int, s: Db, fresh: bool = False):
 
 
 @router.post("/sessions/{session_id}/replies")
-def create_reply(session_id: int, body: ReplyIn):
+def create_reply(session_id: int, body: AgentReplyIn):
     with SessionLocal.begin() as s:
         invalid = submit_reply(s, session_id, body.text)
     if invalid:
