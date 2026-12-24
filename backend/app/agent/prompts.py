@@ -1,12 +1,19 @@
 """Agent prompts. The first turn or a new chat gets the full context, later turns only the results."""
 
-from ..database import AgentAction, AgentSession, AgentTurn
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from ..database import AgentSession, AgentTurn
 from ..prompts.shared import join_sections, section
+from .context import mentioned_files, project_notes
+from .prompt_limits import MAX_PROMPT, Cut, fit
+from .result_text import history_entry, results_text
+from .secret_scan import remove_secrets
 from .tools.listing import list_files
 from .workspace import Workspace
 
 FORMAT = """\
-Each turn, return exactly one ```json block and write nothing outside it:
+Each turn, return exactly one ```json block in the chat itself (no Canvas) and write nothing outside it:
 {"message":"what to tell the user","plan":["step 1","step 2"],"actions":[...],"status":"continue|question|done"}
 
 Actions:
@@ -30,72 +37,85 @@ RULES = """\
 - Stay within the scope of the request and follow the existing code style.
 - Split code into files and functions by responsibility, do not pile everything in one place.
 - After editing, run the project's relevant check command if there is one.
-- The user approves each change. If an action is rejected, ask or change approach, do not repeat it as is.
+- [SECRET REMOVED] stands for a hidden secret. Never write it to a file, and leave the lines around it unchanged.
 - Write message and plan in the language the user writes in."""
 
 MODES = {
     "ask": "Ask mode: only read code and answer. Use only list_files, read_file, search.",
-    "edit": "Edit mode: you may propose file changes and run commands.",
+    "edit": "Edit mode: you may propose file changes and run commands. The user approves each one. "
+    "If an action is rejected, ask or change approach, do not repeat it as is.",
 }
-HISTORY_RESULT_LIMIT = 1500
+AUTO_MODE = """\
+Auto mode: your file changes are applied at once and nobody is there to answer questions.
+Choose a sensible option yourself and write your assumptions in message. Use status question only if you cannot go on.
+Check your work before status done. The last message must say what changed, how it was checked and what was assumed."""
+FOLLOW_UP = "Continue, keeping the rules and JSON format given at the start of the chat."
 
 
-def build_prompt(session: AgentSession, turn: AgentTurn, fresh: bool) -> str:
+@dataclass(frozen=True)
+class PromptOptions:
+    fresh: bool = False  # a new chat needs the full context again
+    commands: Sequence[str] = ()  # allowed in Auto mode
+    changes: str = ""  # diffs to review
+    limit: int = MAX_PROMPT
+
+
+def build_prompt(session: AgentSession, turn: AgentTurn, options: PromptOptions) -> str:
+    """Shortened to what Gemini accepts, without secrets."""
     earlier = [t for t in session.turns if t.number < turn.number]
-    if fresh or not earlier:
-        return _full_prompt(session, turn, earlier)
-    return _follow_up(session, turn, earlier[-1])
+    mode = _mode_text(session.mode, options.commands)
+    if options.fresh or not earlier:
+        text = _full_prompt(session, turn, earlier, mode, options)
+    else:
+        text = fit(lambda cut: _follow_up(turn, earlier[-1], mode, cut), options.limit)
+    return remove_secrets(text)
 
 
-def _full_prompt(session: AgentSession, turn: AgentTurn, earlier: list[AgentTurn]) -> str:
-    history = "\n\n".join(_history_entry(t) for t in earlier[:-1])
-    if earlier:
-        history = f"{history}\n\n{_history_entry(earlier[-1], full=True)}".strip()
-    return join_sections(
+def _mode_text(mode: str, commands: Sequence[str]) -> str:
+    if mode != "auto":
+        return MODES[mode]
+    if not commands:
+        return f"{AUTO_MODE}\nNo command may run in this project, so do not use run_command."
+    allowed = "\n".join(f"- {command}" for command in commands)
+    return f"{AUTO_MODE}\nOnly these commands run, written exactly like this. Any other command is skipped:\n{allowed}"
+
+
+def _full_prompt(
+    session: AgentSession, turn: AgentTurn, earlier: list[AgentTurn], mode: str, options: PromptOptions
+) -> str:
+    workspace = Workspace(session.workspace)
+    head = (
         "You are a coding agent working on a real project on the user's machine, through the actions below.",
-        section("Mode", MODES[session.mode]),
+        section("Mode", mode),
         section("Rules", RULES),
         section("Format", FORMAT),
-        section("Project files", list_files(Workspace(session.workspace))),
-        section("Earlier conversation", history),
-        section("User request", turn.user_message or "Continue the work based on the results above."),
+        section("Project files", list_files(workspace)),
+        section("Project notes", project_notes(workspace)),
+    )
+    request = section("User request", turn.user_message or "Continue the work based on the results above.")
+    if not earlier:
+        return fit(
+            lambda cut: join_sections(
+                *head, section("Files named in the request", cut.read(mentioned_files(workspace, turn.user_message))), request
+            ),
+            options.limit,
+        )
+    return fit(
+        lambda cut: join_sections(
+            *head, section("Earlier conversation", _history(earlier, cut)), section("Changes to review", options.changes), request
+        ),
+        options.limit,
     )
 
 
-def _follow_up(session: AgentSession, turn: AgentTurn, previous: AgentTurn) -> str:
+def _history(earlier: list[AgentTurn], cut: Cut) -> str:
+    older = [history_entry(turn, cut.for_history()) for turn in earlier[:-1]] if cut.history else ["(older turns left out)"]
+    return "\n\n".join([*older, history_entry(earlier[-1], cut)])
+
+
+def _follow_up(turn: AgentTurn, previous: AgentTurn, mode: str, cut: Cut) -> str:
     return join_sections(
-        section("Action results", _results(previous.actions)),
+        section("Action results", results_text(previous.actions, cut)),
         section("User says", turn.user_message),
-        f"{MODES[session.mode]}\nContinue, keeping the rules and JSON format given at the start of the chat.",
+        f"{mode}\n{FOLLOW_UP}",
     )
-
-
-def _history_entry(turn: AgentTurn, full: bool = False) -> str:
-    lines = [f"[Turn {turn.number}]"]
-    if turn.user_message:
-        lines.append(f"User: {turn.user_message}")
-    lines.append(f"You: {turn.reply_message}")
-    lines.append(_results(turn.actions, None if full else HISTORY_RESULT_LIMIT))
-    return "\n".join(line for line in lines if line)
-
-
-def _results(actions: list[AgentAction], limit: int | None = None) -> str:
-    return "\n\n".join(_result(action, limit) for action in actions)
-
-
-def _result(action: AgentAction, limit: int | None) -> str:
-    target = action.payload.get("path") or action.payload.get("text") or action.payload.get("command") or ""
-    text = action.result
-    if limit and len(text) > limit:
-        text = text[:limit] + "\n… (shortened)"
-    return f"## {action.type} {target} → {STATUS_TEXT[action.status]}\n{text}".strip()
-
-
-STATUS_TEXT = {
-    "pending": "not approved yet",
-    "running": "running",
-    "done": "done",
-    "failed": "failed",
-    "rejected": "rejected by the user",
-    "undone": "undone by the user",
-}

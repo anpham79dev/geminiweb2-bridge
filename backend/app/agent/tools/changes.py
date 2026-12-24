@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..actions import CreateFile, DeleteFile, EditFile
 from ..errors import ToolError
+from ..secret_scan import REMOVED
 from ..workspace import Workspace
 from .text_files import match_newlines, read_text, to_unix, write_text
 
@@ -29,6 +30,7 @@ def prepare(workspace: Workspace, action: EditFile | CreateFile | DeleteFile) ->
     else:
         before = read_text(path)
         after = _apply_edits(action, before)
+    _require_no_placeholder(action.path, before, after)
     return Change(before, after, _diff(action.path, before, after))
 
 
@@ -41,6 +43,12 @@ def write_change(workspace: Workspace, path: str, expected: str | None, content:
         target.unlink()
     else:
         write_text(target, content)
+
+
+def _require_no_placeholder(path: str, before: str | None, after: str | None) -> None:
+    """Gemini saw a placeholder instead of the secret, writing it back would lose the real value."""
+    if (after or "").count(REMOVED) > (before or "").count(REMOVED):
+        raise ToolError(f"{path}: {REMOVED} stands for a hidden secret and cannot be written to a file")
 
 
 def _current(path: Path) -> str | None:
