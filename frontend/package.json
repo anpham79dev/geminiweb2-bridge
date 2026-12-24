@@ -5,19 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "vue-tsc --noEmit",
-    "build": "vue-tsc --noEmit && vite build"
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "build": "npm run typecheck && vite build"
   },
   "dependencies": {
-    "three": "0.188.0",
-    "vue": "3.5.48",
-    "vue-router": "5.7.6"
+    "svelte": "5.63.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/three": "0.188.0",
-    "@vitejs/plugin-vue": "6.1.2",
+    "svelte-check": "4.8.2",
     "typescript": "6.0.3",
-    "vite": "8.4.5",
-    "vue-tsc": "3.4.4"
+    "vite": "8.4.5"
   }
 }
