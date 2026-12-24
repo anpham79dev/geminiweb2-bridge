@@ -4,6 +4,7 @@ import os
 import subprocess
 import tempfile
 
+from ...processes import NO_WINDOW
 from ..errors import ToolError
 from ..workspace import Workspace
 
@@ -11,7 +12,6 @@ TIMEOUT_SECONDS = 180
 MAX_OUTPUT = 20_000
 # The tool's own variables, not to be exposed to project commands
 PRIVATE_ENV_PREFIXES = ("MYSQL_",)
-FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 UTF8_OUTPUT = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
 
 
@@ -45,7 +45,7 @@ def _execute(command: list[str], workspace: Workspace, output) -> int | None:
             stdin=subprocess.DEVNULL,
             stdout=output,
             stderr=subprocess.STDOUT,
-            creationflags=FLAGS,
+            creationflags=NO_WINDOW,
         )
     except OSError as exc:
         raise ToolError(f"could not run the command: {exc}") from None
@@ -58,7 +58,7 @@ def _execute(command: list[str], workspace: Workspace, output) -> int | None:
 
 def _kill_tree(process: subprocess.Popen) -> None:
     if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, creationflags=FLAGS)
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
     process.kill()
     process.wait()
 

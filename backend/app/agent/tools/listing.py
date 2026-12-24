@@ -5,6 +5,7 @@ import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
+from ...processes import NO_WINDOW
 from ..errors import ToolError
 from ..workspace import Workspace, is_private
 
@@ -13,7 +14,6 @@ IGNORED_DIRS = {
     "node_modules", ".venv", "venv", "vendor", "__pycache__", "dist", "build", "target", "coverage",
     ".next", ".nuxt", ".idea", ".vs", ".gradle", ".cache", ".pytest_cache", "bin", "obj",
 }  # fmt: skip
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def list_files(workspace: Workspace, path: str = ".") -> str:

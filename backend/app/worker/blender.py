@@ -5,10 +5,10 @@ import subprocess
 from pathlib import Path
 
 from ..config import BLENDER_TIMEOUT, WORKER_SCRIPT, find_blender
+from ..processes import NO_WINDOW
 from .errors import JobError
 
 LOG_FILE = "blender.log"
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def run_blender(payload: dict, folder: Path) -> dict:
