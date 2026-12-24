@@ -5,6 +5,7 @@
   import MessageBox from '../components/agent/MessageBox.svelte'
   import TurnCard from '../components/agent/TurnCard.svelte'
   import ErrorText from '../components/ErrorText.svelte'
+  import ToggleButtons from '../components/ToggleButtons.svelte'
   import { AGENT_MODES } from '../constants'
   import { AgentSessionState } from '../state/agentSession.svelte'
 
@@ -22,16 +23,12 @@
         <h1>{session.title}</h1>
         <p class="muted">{session.workspace}</p>
       </div>
-      {#each AGENT_MODES as mode (mode.id)}
-        <button
-          class={{ active: session.mode === mode.id }}
-          aria-pressed={session.mode === mode.id}
-          disabled={action.busy || session.state === 'reviewing'}
-          onclick={() => change(() => agentApi.setMode(view.id, mode.id))}
-        >
-          {mode.label}
-        </button>
-      {/each}
+      <ToggleButtons
+        options={AGENT_MODES}
+        value={session.mode}
+        disabled={action.busy || session.state === 'reviewing'}
+        onselect={(mode) => change(() => agentApi.setMode(view.id, mode))}
+      />
     </div>
     {#each session.turns as turn (turn.id)}
       <TurnCard

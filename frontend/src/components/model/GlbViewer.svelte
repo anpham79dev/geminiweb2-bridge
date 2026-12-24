@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { ModelStage } from '../../three/ModelStage'
+  import ErrorText from '../ErrorText.svelte'
 
   let { url }: { url: string } = $props()
   let host: HTMLDivElement
@@ -35,5 +36,5 @@
 <div class="viewer">
   <div bind:this={host} class="viewer-canvas"></div>
   <label class="viewer-toggle"><input bind:checked={wireframe} type="checkbox" /> Wireframe</label>
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  <ErrorText message={error} />
 </div>

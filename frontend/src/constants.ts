@@ -18,6 +18,9 @@ export const STATUS_LABEL: Record<Status, string> = {
   cancelled: 'Cancelled',
 }
 
+export const CONCEPT_STATUSES: Status[] = ['draft', 'waiting_concept_approval']
+export const CLOSED_STATUSES: Status[] = ['completed', 'cancelled']
+
 export const AGENT_MODES: { id: AgentMode; label: string }[] = [
   { id: 'ask', label: 'Ask' },
   { id: 'edit', label: 'Edit' },

@@ -1,9 +1,8 @@
 import { api, type ProjectDetail, type Version } from '../api'
+import { CLOSED_STATUSES, CONCEPT_STATUSES } from '../constants'
 
 const POLL_MS = 2000
 const RETRY_MS = 5000
-const CONCEPT_STATUSES = ['draft', 'waiting_concept_approval']
-const CLOSED_STATUSES = ['completed', 'cancelled']
 
 /** State of one project, refreshed automatically while Blender is building. Call stop() when leaving the page. */
 export class ProjectState {
@@ -14,7 +13,7 @@ export class ProjectState {
   models = $derived.by(() => this.project?.versions.filter((v) => v.kind === 'model') ?? [])
   selected = $derived.by<Version | null>(() => this.models.find((v) => v.id === this.selectedId) ?? null)
   building = $derived.by(() => this.project?.status === 'model_processing')
-  closed = $derived.by(() => CLOSED_STATUSES.includes(this.project?.status ?? ''))
+  closed = $derived.by(() => !!this.project && CLOSED_STATUSES.includes(this.project.status))
   conceptDone = $derived.by(() => !CONCEPT_STATUSES.includes(this.project?.status ?? 'draft'))
   editable = $derived.by(() => !this.closed && !this.building)
   private timer: number | undefined

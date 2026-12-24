@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, fileUrl, type ProjectDetail } from '../../api'
+  import { CONCEPT_STATUSES } from '../../constants'
   import { Action } from '../../state/action.svelte'
   import { Clipboard } from '../../state/clipboard.svelte'
   import ErrorText from '../ErrorText.svelte'
@@ -10,7 +11,7 @@
   const clipboard = new Clipboard()
   let promptText = $state('')
   const latest = $derived(project.versions.filter((v) => v.kind === 'concept').at(-1))
-  const pending = $derived(['draft', 'waiting_concept_approval'].includes(project.status))
+  const pending = $derived(CONCEPT_STATUSES.includes(project.status))
 
   const change = (request: () => Promise<ProjectDetail>) => action.run(async () => onupdated(await request()))
   const skip = () => change(() => api.action(project.id, 'skip-concept'))

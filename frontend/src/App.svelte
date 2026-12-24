@@ -1,9 +1,11 @@
 <script lang="ts">
   import BlenderNotice from './components/BlenderNotice.svelte'
+  import ErrorText from './components/ErrorText.svelte'
   import { router } from './router.svelte'
   import AgentHome from './views/AgentHome.svelte'
   import AgentSessionView from './views/AgentSessionView.svelte'
 
+  const LOAD_ERROR = 'Could not load this page. Check that the backend is running, then reload.'
   const route = $derived(router.route)
   const id = $derived('id' in route ? route.id : 0)
   const blender = $derived(route.page === 'models' || route.page === 'project')
@@ -27,19 +29,15 @@
       {#await import('./views/ProjectList.svelte') then { default: ProjectList }}
         <ProjectList />
       {:catch}
-        {@render loadError()}
+        <ErrorText message={LOAD_ERROR} />
       {/await}
     {:else}
       <!-- Loads only when opened, because Three.js is heavy -->
       {#await import('./views/ProjectView.svelte') then { default: ProjectView }}
         <ProjectView {id} />
       {:catch}
-        {@render loadError()}
+        <ErrorText message={LOAD_ERROR} />
       {/await}
     {/if}
   {/key}
 </main>
-
-{#snippet loadError()}
-  <p class="error" role="alert">Could not load this page. Check that the backend is running, then reload.</p>
-{/snippet}
