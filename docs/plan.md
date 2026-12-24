@@ -1,6 +1,6 @@
 # Plan: Carbon works on its own
 
-Updated 2026-12-24. Status: **design settled. The known bugs in section 8 are fixed, the frontend runs on Svelte, the automatic mode is not built yet**.
+Updated 2026-12-24. Status: **automatic runs for code are built (Chrome extension, Auto mode, result page). They passed against a mock Gemini page, and reading the page was checked on the real one without signing in. Not tried yet with the signed-in account and Carbon**.
 
 This is the only file for the plan, decisions and notes. [review.md](review.md) is kept as history and critiques the earlier plan.
 
@@ -21,7 +21,7 @@ This is the only file for the plan, decisions and notes. [review.md](review.md) 
 |---|---|---|
 | Choosing the model in a new chat | The extension selects Carbon, then High thinking, and checks both before sending | Never rely on the default thinking level. The Gemini web default has not been confirmed |
 | Workspace Studio | Dropped | No documentation found on choosing the model, and runs are capped |
-| Blender or code first | Blender | Carbon only returns shapes in a fixed format and runs no commands, so it is a safer first test of the automation |
+| Blender or code first | Code | Changed on 2026-12-24: the owner wants to see results on real tasks first, and Blender is not installed |
 | The 4 ideas in section 9 | Do all 4 | The password scan is mandatory, the other 3 save turns or raise quality |
 | Attaching a GitHub repo to the chat | Later | The attached copy does not update when files change, so Carbon could easily read old code |
 | Starting limits | Code: 15 sends per run. Blender: 32 sends per run. 100,000 characters per prompt | Adjust using the measurements from step 2 in section 10 |
@@ -185,10 +185,10 @@ Open:
 
 **Will do**
 
-1. Scan for passwords and API keys in the content before sending. Must exist before any code is sent automatically (step 4).
-2. Project notebook: structure, conventions, how to run tests, sent at the start of each task (step 6).
-3. Gather related files into the first turn (step 6).
-4. Carbon reviews its own changes in a new chat before reporting done (step 6).
+1. Scan for passwords and API keys in the content before sending. Must exist before any code is sent automatically (step 5).
+2. Project notebook: structure, conventions, how to run tests, sent at the start of each task (step 5).
+3. Gather related files into the first turn (step 5).
+4. Carbon reviews its own changes in a new chat before reporting done (step 5).
 
 **Later:** attaching a GitHub repo, sending images with coding tasks, ready-made task templates, turn statistics, working on a separate copy of the project, handing over to Antigravity when the quota runs out, cleaning up old images and 3D versions, a UI inside VS Code (separate design).
 
@@ -198,10 +198,10 @@ Open:
 2. **Try it by hand in the current UI.** Install Blender 4.5 LTS, make one chair, and do 3 real coding tasks with Carbon High. Record the number of turns, broken JSON, quota used, longest prompt the web accepts, longest reply time, samples of replies without JSON, and what the page looks like in a new chat.
    *Continue if:* at least 2 of the 3 coding tasks are finished, each in 15 turns or fewer, clearly better than the regular model; the chair can be built and improves after revisions. If one part fails, stop that part.
 3. ~~**Move the frontend to Svelte**, keeping the same features and API.~~ Done, ahead of step 2 at the owner's request.
-4. **Connect to Gemini.** Build the password scan first. Start with a Tampermonkey script that fills in the prompt and collects the reply, while the owner clicks send. If that works, build the extension, with a **Send automatically** button for each turn. Every stop condition related to the account must exist from this step. Copy and paste stays the default.
-   *Continue if:* 20 turns in a row without a lost or mixed-up reply, and no warning on the account.
-5. **Automatic runs for Blender**, with the stage rules in section 5. Comes before code because Carbon only returns shapes in a fixed format and runs no commands, and the source already has scoring.
-6. **Automatic runs for code:** command allowlist, git snapshot and restore, result page, undo all, and ideas 2 to 4 in section 9.
+4. ~~**Connect to Gemini**~~ with the extension, directly without the Tampermonkey trial, at the owner's request. Built, still to be tried with the signed-in account.
+   *Accepted if:* 20 turns in a row without a lost or mixed-up reply, and no warning on the account.
+5. ~~**Automatic runs for code:** command allowlist, git snapshot and restore, result page, undo all, and ideas 1 to 4 in section 9.~~ Built.
+6. **Automatic runs for Blender**, with the stage rules in section 5.
 
 ## 11. Technical constraints
 
@@ -210,5 +210,12 @@ Open:
 - **Frontend packages:** `svelte`, `vite`, `@sveltejs/vite-plugin-svelte`, `typescript`, `svelte-check`, `three`, `@types/three`. `three` loads only when a model page is opened.
 - **Extension:** Manifest V3, only Chrome on Windows for now. Requests access only to `gemini.google.com` and the backend, and does not read cookies. Must work while the Gemini tab is in the background. Code that recognizes the Gemini page stays in one place and does not depend on the display language.
 - **Automatic tests** are required for stopping, stage changes, the command allowlist, undo and reading replies.
+
+**What the Gemini page does** (seen on 2026-12-24 without signing in)
+
+- The input box silently cuts text after 32,000 characters. The extension compares every line before sending, then tries to attach the prompt as a file, and otherwise the backend builds a shorter prompt. Whether the signed-in page has the same limit is not known.
+- Pasting turns lines such as `- a` into formatted lists, so the extension writes the text line by line.
+- JSON is shown as a folding tree. The complete text is in a hidden copy next to it.
+- A `stop` icon replaces the send button while Gemini is writing, and the footer of the reply is marked `complete` afterwards.
 
 **Left to whoever builds it:** how the extension and backend communicate, the table structure, how to tell that Carbon has finished replying, the UI layout, and when to open a new chat because the old one is too long.
