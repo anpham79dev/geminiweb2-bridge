@@ -12,7 +12,9 @@ Requires Docker Desktop, Python 3.11 or later and Node 22 or later.
 2. Run `powershell -ExecutionPolicy Bypass -File start.ps1`
 3. Open http://127.0.0.1:8787
 
-After editing the frontend, run it again with `-Rebuild`. For development: run the backend as above, then `npm run dev` in `frontend` and open http://127.0.0.1:5180.
+The script reinstalls packages by itself when the dependency files change. After editing the frontend, run it again with `-Rebuild`. For development: run the backend as above, then `npm run dev` in `frontend` and open http://127.0.0.1:5180.
+
+Tests: run `.venv\Scripts\python -m unittest` in `backend`. They do not need MySQL or Blender.
 
 ## Coding agent
 
@@ -54,6 +56,7 @@ For organic objects, create a GLB in Tripo or Hunyuan 3D, then upload it for Ble
 | `backend/app/prompts`      | The prompts. If you change `domain`, also change `scene_format.py`   |
 | `backend/app/worker`       | Queue, Blender calls, scoring, image compositing                     |
 | `backend/app/database`     | MySQL connection and tables                                          |
+| `backend/tests`            | Automatic tests                                                      |
 | `blender/studio/geometry`  | Mesh generation, independent of Blender                              |
 | `blender/studio/building`  | Scene building, modifiers, materials, GLB import and export          |
 | `blender/studio/checks`    | Checks for size, floating parts, open meshes, symmetry               |
