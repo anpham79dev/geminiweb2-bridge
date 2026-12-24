@@ -1,7 +1,7 @@
 import { request } from './http'
 
-export type AgentMode = 'ask' | 'edit'
-export type ActionStatus = 'pending' | 'running' | 'done' | 'failed' | 'rejected' | 'undone'
+export type AgentMode = 'ask' | 'edit' | 'auto'
+export type ActionStatus = 'pending' | 'running' | 'done' | 'failed' | 'rejected' | 'skipped' | 'undone'
 
 export interface AgentAction {
   id: number
@@ -31,8 +31,26 @@ export interface AgentSession {
   updated_at: string
 }
 
+export type RunStatus = 'running' | 'paused' | 'locked' | 'stopped' | 'done'
+
+/** One automatic run. It covers the turns from first_turn on. */
+export interface AutoRun {
+  id: number
+  status: RunStatus
+  phase: 'work' | 'review'
+  reason: string
+  detail: string
+  first_turn: number
+  sends: number
+  max_sends: number
+  has_snapshot: boolean
+  maybe_sent: boolean
+  extension_online: boolean
+}
+
 export interface AgentSessionDetail extends AgentSession {
-  state: 'waiting_reply' | 'reviewing' | 'waiting_user'
+  state: 'running' | 'waiting_reply' | 'reviewing' | 'waiting_user'
+  run: AutoRun | null
   turns: AgentTurn[]
 }
 
