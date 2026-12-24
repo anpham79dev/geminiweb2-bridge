@@ -1,6 +1,6 @@
 # Plan: Carbon works on its own
 
-Updated 2026-12-24. Status: **design settled. The known bugs in section 8 are fixed, the automatic mode is not built yet**.
+Updated 2026-12-24. Status: **design settled. The known bugs in section 8 are fixed, the frontend runs on Svelte, the automatic mode is not built yet**.
 
 This is the only file for the plan, decisions and notes. [review.md](review.md) is kept as history and critiques the earlier plan.
 
@@ -12,7 +12,7 @@ This is the only file for the plan, decisions and notes. [review.md](review.md) 
 - Carbon does every step.
 - Uses the owner's own business account, with the risk understood.
 - The tool must work with Blender.
-- The frontend moves to Svelte, with as few packages as possible and no UI library.
+- The frontend uses Svelte, with as few packages as possible and no UI library.
 - The database stays MySQL in Docker as it is now, no switch to SQLite.
 
 **Decided by Claude, as delegated on 2026-12-24** (can be changed at any time)
@@ -197,7 +197,7 @@ Open:
 1. ~~**Fix the bugs in section 8**, with tests.~~ Done.
 2. **Try it by hand in the current UI.** Install Blender 4.5 LTS, make one chair, and do 3 real coding tasks with Carbon High. Record the number of turns, broken JSON, quota used, longest prompt the web accepts, longest reply time, samples of replies without JSON, and what the page looks like in a new chat.
    *Continue if:* at least 2 of the 3 coding tasks are finished, each in 15 turns or fewer, clearly better than the regular model; the chair can be built and improves after revisions. If one part fails, stop that part.
-3. **Move the frontend to Svelte**, keeping the same features and API. Delete the Vue version only once the new one can do everything it did.
+3. ~~**Move the frontend to Svelte**, keeping the same features and API.~~ Done, ahead of step 2 at the owner's request.
 4. **Connect to Gemini.** Build the password scan first. Start with a Tampermonkey script that fills in the prompt and collects the reply, while the owner clicks send. If that works, build the extension, with a **Send automatically** button for each turn. Every stop condition related to the account must exist from this step. Copy and paste stays the default.
    *Continue if:* 20 turns in a row without a lost or mixed-up reply, and no warning on the account.
 5. **Automatic runs for Blender**, with the stage rules in section 5. Comes before code because Carbon only returns shapes in a fixed format and runs no commands, and the source already has scoring.

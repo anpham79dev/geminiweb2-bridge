@@ -61,9 +61,10 @@ For organic objects, create a GLB in Tripo or Hunyuan 3D, then upload it for Ble
 | `blender/studio/building`  | Scene building, modifiers, materials, GLB import and export          |
 | `blender/studio/checks`    | Checks for size, floating parts, open meshes, symmetry               |
 | `blender/studio/rendering` | Cameras, lighting, view angles, labels                               |
-| `frontend/src/composables` | Shared state and actions                                             |
+| `frontend/src/state`       | Shared state and actions, as Svelte classes                          |
 | `frontend/src/components`  | UI, split into agent, project, Gemini, model                         |
 | `frontend/src/three`       | GLB viewer                                                           |
+| `frontend/src/router.svelte.ts` | Hash routing for the 4 pages                                    |
 | `data/projects`            | Files of each version. Existing versions are never overwritten       |
 
 Tables are created automatically on first run. To change the columns of an existing table you must write the `ALTER TABLE` yourself, because the project has no migration tool yet.
