@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Bridge",
+  "version": "1.0.0",
+  "description": "Passes messages between the Gemini Bridge backend on this machine and a Gemini tab.",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "scripting", "storage"],
+  "host_permissions": ["https://gemini.google.com/*", "http://127.0.0.1:8787/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Gemini Bridge", "default_popup": "popup/popup.html" }
+}
