@@ -1,9 +1,8 @@
 """Read-only tools: view files and search text."""
 
-from fnmatch import fnmatch
-
 from ..errors import ToolError
 from ..workspace import Workspace
+from .glob_match import compile_glob
 from .listing import iter_files
 from .text_files import read_text, to_unix
 
@@ -24,10 +23,11 @@ def read_file(workspace: Workspace, path: str, start_line: int, end_line: int | 
 
 
 def search(workspace: Workspace, text: str, glob: str) -> str:
+    is_match = compile_glob(glob)
     matches: list[str] = []
     for path in iter_files(workspace):
         name = workspace.relative(path)
-        if not (fnmatch(name, glob) or fnmatch(path.name, glob)):
+        if not is_match(name):
             continue
         matches.extend(_search_file(path, name, text.lower()))
         if len(matches) >= MAX_MATCHES:
