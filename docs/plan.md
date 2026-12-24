@@ -1,237 +1,214 @@
-# AI 3D Studio - Final plan (v1.0)
+# Plan: Carbon works on its own
 
-Dec 18, 2026 · @An niige
+Updated 2026-12-24. Status: **design settled. The known bugs in section 8 are fixed, the automatic mode is not built yet**.
 
-AI 3D Studio is a personal tool that runs on your machine, turns requests in Vietnamese into GLB models, and puts quality ahead of build speed.
+This is the only file for the plan, decisions and notes. [review.md](review.md) is kept as history and critiques the earlier plan.
 
-## Goals and scope
+## 1. Where we are
 
-- The input is a prompt in Vietnamese. The output is a GLB file you have approved, together with renders and the version history.
-- Single user, runs locally, no login needed.
-- Quality is the first criterion. Build time is not a constraint.
-- Which Gemini account to use is the project owner's decision; this plan does not address that part.
-- Out of scope: multiple users, payments, public deployment, rigging and animation.
+**Decided by the owner**
 
-Four principles guide every design choice below:
+- Sending and receiving through the Gemini web tab is automatic, the owner only looks at the result.
+- Carbon does every step.
+- Uses the owner's own business account, with the risk understood.
+- The tool must work with Blender.
+- The frontend moves to Svelte, with as few packages as possible and no UI library.
+- The database stays MySQL in Docker as it is now, no switch to SQLite.
 
-1. Every correction step is based on real results: renders and measurements from Blender.
-2. Check with code first; Gemini judges the subjective part afterwards.
-3. An approved version is never overwritten; every change creates a new version.
-4. Everything that depends on Gemini web has a manual paste fallback.
+**Decided by Claude, as delegated on 2026-12-24** (can be changed at any time)
 
-## Decisions made
+| Topic | Decision | Reason |
+|---|---|---|
+| Choosing the model in a new chat | The extension selects Carbon, then High thinking, and checks both before sending | Never rely on the default thinking level. The Gemini web default has not been confirmed |
+| Workspace Studio | Dropped | No documentation found on choosing the model, and runs are capped |
+| Blender or code first | Blender | Carbon only returns shapes in a fixed format and runs no commands, so it is a safer first test of the automation |
+| The 4 ideas in section 9 | Do all 4 | The password scan is mandatory, the other 3 save turns or raise quality |
+| Attaching a GitHub repo to the chat | Later | The attached copy does not update when files change, so Carbon could easily read old code |
+| Starting limits | Code: 15 sends per run. Blender: 32 sends per run. 100,000 characters per prompt | Adjust using the measurements from step 2 in section 10 |
 
-The core is a Python process that drives the Gemini and Blender loop, while Vue is only the interface for viewing and approving.
+**Still to be measured:** whether Carbon High is clearly better than the regular model, and how many turns and how much quota it uses. That is step 2 in section 10.
 
-| Item | Decision | Reason |
-| --- | --- | --- |
-| Backend | Python 3.11 or later, FastAPI, one process | Blender (bpy), the Gemini library and the control loop all live in Python |
-| Frontend | Vue 3, TypeScript, Three.js | You already know it, and Three.js displays GLB directly |
-| Shared data types | pydantic generates JSON Schema, which in turn generates TypeScript types | Scene JSON has a single source of truth |
-| Data | SQLite plus files on disk, stored by version | No separate service needed |
-| Gemini | The Gemini-API library as the primary, manual paste as the fallback, the official API through a personal key as a pluggable option | Can use the web account's models and still has a way out |
-| Blender | One persistent session, taking commands over local RPC | No restart needed at every step |
-| 3D hard-surface | Gemini generates scene JSON, Blender builds it | Verifiable, and runs no unknown code |
-| 3D organic | Image-to-3D, then post-processing in Blender | Assembling blocks is not enough for characters or animals |
-| Access | Bind 127.0.0.1, no login, with an internal api key | Unknown websites cannot call into the tool |
-| Queue | A jobs table in SQLite, run with asyncio | Enough for one user |
+## 2. Why
 
-The web2api server (the Sophomoresty version, pinned to one commit) is the alternative if you want to split Gemini out into its own process. The Chrome Extension is no longer in the plan.
+The Google Workspace (business) account has Carbon with High thinking on Gemini web, but the Workspace plan does not include Antigravity access, so only regular models are available there. The owner wants to use the Carbon access already paid for without buying another AI plan.
 
-## Overall architecture
+**Goals**
 
-The Vue interface talks to a single FastAPI process, and that process controls everything else.
+1. Give a task in one sentence, then get a result page with nothing to do in between.
+2. Carbon does the work, checks it and keeps fixing when something fails.
+3. Always know what happened, and be able to undo every file change made by the tool.
+4. If the automation breaks, copy and paste still works as it does now.
 
-```
-Vue interface (Three.js GLB viewer, approval, version comparison)
-   |  HTTP
-   v
-FastAPI, one process
-   +-- API and state machine
-   +-- Loop controller --> Gemini (Gemini-API or manual paste, official API optional)
-   |                   --> Persistent Blender (local RPC: build, render, check)
-   +-- Jobs queue -------> Image-to-3D (Tripo or a local model, organic objects only)
-   |
-   v
-SQLite and files by version (concept, scene JSON, GLB, renders)
-```
+**Not doing**
 
-The loop controller is the core of the app. It calls Gemini, commands Blender, receives the results, then saves every version to SQLite and the file directory.
+- Multiple accounts, proxies, sharing with others, parallel tasks, or queueing dozens of tasks overnight.
+- Taking cookies out of the browser.
+- Hiding the automation: no fake browser fingerprint, no imitation of human input, no captcha bypass.
 
-## The Gemini and Blender loop
+**It is a failure if** the tool runs a command outside the allowlist, loses code that cannot be recovered, or keeps sending after a Google warning.
 
-The core of the app is a loop: Gemini proposes an operation, Blender performs it, and code checks the result before Gemini makes the next correction.
+## 3. Accepted risks
 
-```
-1. Package the state (request, scene, observations)
-2. Gemini returns an action (one JSON operation)
-3. Validate the schema (if invalid, request a fix)
-4. Blender executes (renders and takes measurements)
-5. Checks and critic (code checks, Gemini scores)
-6. Checklist met?
-     not met: repeat from step 1
-     met: Wait for your approval (new version, images, report)
-```
+- Sending automatically on Gemini web may violate Google's terms. The account may be limited or locked, along with Gmail and Drive.
+- If Google changes the page, the connection can break.
+- Every file Carbon reads is sent to Google.
 
-Each Gemini call carries the full state, consisting of the original request, the concept image, the current scene and the previous step's observations, and does not rely on the memory of a long chat.
+**Way out:** pay for Antigravity for Workspace, or go back to copy and paste.
 
-### Tools Blender provides to the loop
+## 4. How to connect to Gemini
 
-| Tool | What it does |
-| --- | --- |
-| `apply_ops` | Performs structured operations from the allowlist: add block, resize, mirror, bevel, assign material |
-| `inspect_scene` | Returns the object tree, dimensions, bounding box, polycount, floating or intersecting parts |
-| `render` | Renders multiple angles in clay style, with an ID label on each part so Gemini can point to the exact place to fix |
-| `snapshot` and `restore` | Save the state and return to it from before a step broke the scene |
-
-### Deterministic checks and critic
-
-- Code checks first: no floating parts, sensible size proportions, symmetry, watertight mesh, polycount within the threshold, UVs present.
-- Gemini acts as a separate critic for the subjective part: does the scene resemble the concept, do the proportions look right. The critic is a call separate from the correction call.
-- Each iteration saves the action, renders and diff for review and debugging.
-
-### Stop conditions
-
-1. The request's checklist is met.
-2. The maximum number of iterations is used up (the specific value is still open, see the open decisions section).
-3. The result makes no progress for several consecutive iterations, in which case return to the best snapshot and stop.
-4. Gemini is blocked or fails, in which case switch to manual paste.
-
-## Routing by object type
-
-The object type decides the build path: hard-surface objects go through scene JSON, organic ones go through image-to-3D, and both pass through Blender for finishing.
-
-| Type | Examples | Build path | Blender's role | Limits |
-| --- | --- | --- | --- | --- |
-| Hard-surface object | chairs, tables, houses, low-poly props | Gemini generates scene JSON, Blender builds it, the loop self-corrects | Builds the entire model | Assembled from blocks, so soft detail is hard to achieve |
-| Organic | characters, animals, trees | Concept image, then image-to-3D | Post-processing: normalize scale, clean up mesh, reduce polys, UV, materials | The loop can only make coarse corrections |
-| Hybrid | a character holding an object | The body takes the organic path, accessories take the hard-surface path | Combines them in the same scene | Needs a shared scale convention |
-
-Scene JSON contains only operations from the allowlist, for example add primitive, resize, position, mirror, bevel, assign material. Arbitrary bpy code written by Gemini is only an advanced mode, run in a sandbox (see the security section).
-
-### The image-to-3D branch, depending on your machine
-
-- With a discrete GPU with about 12GB VRAM or more: run Hunyuan3D-2 (minimum about 12GB) or TRELLIS (about 16GB for image-to-3D) locally. Free and not dependent on an external service.
-- Without a GPU: use Tripo through its API (reference price about 0.10 USD per generation through a reseller), or `ManualUploadProvider`: create the model on the Tripo or Hunyuan 3D website, then upload the GLB file to the app.
-- The VRAM figures, prices and free quotas come from an earlier lookup and need to be rechecked before deciding.
-
-## Workflow, states and data
-
-Each project goes through eight main states and stops at two gates to wait for your approval.
+| Approach | Gains | Costs | Result |
+|---|---|---|---|
+| Owner clicks send | Lowest risk | Someone has to sit there | Trial only |
+| Antigravity works, asks Carbon when stuck | Few sends | Most of the work is done by a regular model | Dropped |
+| Proxy using cookies (web2api) | Ready-made | Exposes cookies, most likely loses High thinking | Dropped |
+| Separate browser driven by the machine | Automatic | Easily blocked at sign-in | Dropped |
+| Workspace Studio | Official | No visible model choice, few runs | Dropped |
+| **Extension in the Chrome already in use** | Keeps Carbon High, cookies stay put | Depends on the Gemini page | **Chosen** |
 
 ```
-Draft -> Generate concept -> [Approve concept] -> Generate model
-      -> Post-process -> [Approve model] -> Export GLB -> Completed
-
-Secondary states, applicable to every step:
-  revision_requested, failed and retrying, cancelled
+Svelte UI        ⇄  FastAPI backend   ⇄  Chrome extension  ⇄  Gemini tab (Carbon, High)
+tasks, results      read/edit files,     fill in, attach,
+                    commands, Blender    send, read the reply
 ```
 
-The state names in code are `draft`, `concept_generating`, `waiting_concept_approval`, `model_generating`, `model_processing`, `waiting_model_approval`, `exporting`, `completed`. Each approval is tied to a specific version of the asset, so approving an old version does not affect the new one.
+- **The backend** decides everything: what to send, when to stop, which commands may run.
+- **The extension** is only a messenger: it takes one prompt with any images, sends it, and returns the reply or the reason it could not be sent.
 
-### Stored data
+## 5. One run
 
-| Table | Main contents |
-| --- | --- |
-| `projects` | Name, original prompt, object type, current state |
-| `assets` | Concept, scene JSON, GLB, renders, check reports |
-| `asset_versions` | Versions of each asset, file path, content hash, immutable once approved |
-| `approvals` | Approval decisions or revision requests, tied to a specific `asset_version` |
-| `jobs` | Background jobs, status, number of attempts, errors |
-| `loop_steps` | Each step of the loop: JSON action, renders, check results, diff |
+**Code**
 
-Files are stored on disk by project directory and named by version. An approved version is never overwritten.
+1. Choose the folder and **Auto** mode (new, next to Ask and Edit), describe the task, click Start.
+2. The extension opens a new chat, checks that it is the business account, selects Carbon and High thinking, checks again, then sends. If unsure, it stops.
+3. The backend receives the JSON block and acts at once: reads files, edits files, runs allowed commands.
+4. The results go back into the same chat. Repeat until done or a stop condition is met.
+5. Show the result page and a desktop notification.
 
-## Security and safety
+Carbon is told to choose a reasonable option and record its assumptions. If it still has to ask, the session stops and notifies the owner.
 
-The app holds Google account cookies and runs AI-generated data, so the following six items are mandatory before use.
+**Blender**
 
-| Item | How |
-| --- | --- |
-| Network | Bind 127.0.0.1 and set an internal api key. CORS allows only the Vue interface's origin, so unknown websites cannot call into localhost |
-| Cookies | A separate file outside the git directory, permission 600, listed in .gitignore, never pasted into chat |
-| External libraries | Pin a specific version or commit. Do not install the `browser-cookie3` extra; pass cookies in yourself |
-| AI-generated code | By default, run only scene JSON through the operation allowlist. Raw bpy runs in a container with no network, a restricted directory and a timeout, and you read it before it runs |
-| Account | Use a secondary account first. On a verification request or a block, switch to manual paste automatically; do not try to force it |
-| Images from URLs | Do not let the server download images from arbitrary URLs. Accept only files you upload |
+1. Describe the object. A concept image is optional: it is used only if the owner uploaded and approved one before clicking Start. A run never waits for a concept.
+2. Carbon writes the shapes, Blender builds them and renders several views.
+3. The extension sends the images to a **separate chat** for Carbon to score, so it does not favor its own work.
+4. Carbon revises, Blender builds again.
+5. Show the best version, with images of every version.
 
-### Assessment of the three repos reviewed
+Stages move on automatically, in the order Blockout, Form, Detail, Material:
 
-| Repo | Form | Result | Use in this plan |
-| --- | --- | --- | --- |
-| [HanaokaYuzu/Gemini-API](https://github.com/HanaokaYuzu/Gemini-API) | Python library (`gemini-webapi`) | No malicious code found. Calls only Google domains, caches cookies in the temp directory | Primary Gemini layer, version pinned |
-| [Sophomoresty/gemini-web2api](https://github.com/Sophomoresty/gemini-web2api) | OpenAI-compatible server, one main file | No malicious code found. By default binds 0.0.0.0, api\_keys is empty, CORS allows every origin | Alternative; host and api\_keys must be set |
-| [javedhamzabwn/gemini-web2api](https://github.com/javedhamzabwn/gemini-web2api) | Server, dashboard, extension, Cloudflare Worker | No malicious code found, but the admin endpoints are unauthenticated and `/api/stats` returns the API keys of every account | Do not use, do not deploy the Worker |
+| Situation after scoring | What the tool does |
+|---|---|
+| Verdict is `pass` and the code checks report no errors | Go to the next stage. After Material, the run is done |
+| 4 versions in this stage without passing, the best one has no code errors | Go to the next stage from the best version, and mark this stage "not passed" on the result page |
+| 4 versions in this stage without passing, the best one still has code errors | Stop and show the best version |
 
-This is a check at the level of reading code and grep, not a guarantee. In the javedhamzabwn version, `server.py`, `tools.py` and `gemini.py` have not been read line by line. The repos may change after 2026-12-18.
+Each version costs 2 sends, so 4 stages of at most 4 versions need up to 32 sends. JSON fixes and reminders also count towards the limit. "Best" is picked within the current stage, and a version not yet scored never beats a scored one.
 
-## Phase 0 and the implementation phases
+Suited to hard-surface objects only. Characters and animals are better generated with Tripo or Hunyuan 3D, then imported for adjustment. Carbon gives the scores itself, so they are only a guide and the owner still has the final say.
 
-Phase 0 measures the uncertain points before the app is written, and decides the direction for the later phases.
+**Conventions**
 
-| # | Experiment | How to measure | Passes when |
-| --- | --- | --- | --- |
-| 1 | Headless Blender builds a scene from hand-written scene JSON, no AI yet | Export GLB, open it with Three.js | The GLB has the right dimensions, opens, and renders are produced |
-| 2 | Manually paste a prompt into Gemini web and get scene JSON back | Try many different requests | The rate of schema-valid JSON reaches the threshold you set |
-| 3 | Call Gemini-API from Python | Send many times in a row | Stable, not blocked or asked for verification |
-| 4 | Input renders through Gemini-API | Send images, ask Gemini to describe them and point out errors | Describes the image content correctly in most attempts |
-| 5 | Sample loop for one hard-surface object | Run several consecutive iterations | The result after the loop is better than the first iteration according to the checklist |
-| 6 | Image-to-3D for one organic object (Tripo, local or manual GLB upload) | Open the GLB, try post-processing it in Blender | The GLB is good enough for further post-processing |
-| 7 | Raw bpy in a sandbox (only if you want the advanced mode) | Run a script in a container with no network | Does not write outside the allowed directory, has a timeout |
-
-You set the specific pass thresholds before measuring; the plan does not set numbers for you.
-
-### The phases
+- A run lasts from sending a message until it stops. A further message is a new run, with a new turn count and its own result page. Resuming after a pause is still the same run.
+- Each prompt is at most 100,000 characters, adjusted by real measurements. When it is too long, shorten in this order until it fits, and tell Carbon what was cut:
+  1. History of older turns.
+  2. File contents that were read, longest first.
+  3. Command output, keeping the end.
+- The request, rules and JSON format are never cut. If it still does not fit, the run pauses.
 
 ```
-Phase 0: Spike
-  [Gate 1: choose the Gemini path and settle the GPU branch]
-Phase 1: Blender core and scene JSON
-Phase 2: Gemini loop
-  [Gate 2: the sample scene set meets the checklist]
-Phase 3: Interface and approval
-Phase 4: Organic path
-  [Gate 3: both object types produce passing GLBs]
-Phase 5: Finishing
+✔ Done: Fix login error                                  6 turns
+Carbon: Expired tokens were not refreshed, fixed...
+Assumption: kept the 30 minute token lifetime
+3 files edited   [view diff]
+Commands:  npm test ✔     npm run lint ✔
+Changed by commands: src/login.ts   [restore from snapshot]
+Skipped: npm install axios (not in the allowlist)
+[Undo all]   [Send Carbon a message]
 ```
 
-The plan sets no time milestones. Each phase ends when it passes its gate, and if it does not pass, go back and fix that phase before moving on.
+## 6. Safety on the machine
 
-## Risks, open decisions and completion criteria
+**Editing files:** automatic, only inside the project folder, with all existing guards kept.
 
-The biggest risk is the connection to Gemini web, because it depends on a protocol that Google can change at any time. The levels below are the plan's estimates.
+- With git: before each run, save a snapshot in git that includes uncommitted changes and new files. It does not switch branches, does not commit to the branch and does not touch the working files. Files ignored by git are not in the snapshot.
+- Without git: files are still edited, but no command runs automatically.
 
-| Risk | Level | Mitigation |
-| --- | --- | --- |
-| Google changes the protocol and the Gemini library breaks | High | Manual paste as the fallback, plug in the official API, pin versions |
-| Image input through Gemini is unstable | High for the visual loop | Measure in Phase 0, fall back to text reports |
-| The account is limited or blocked for making many calls | Medium | Secondary account, cap on loop iterations, stop when blocked |
-| Gemini returns invalid JSON | Medium | Validate the schema, request fixes with a limited number of attempts |
-| The loop oscillates and does not converge | Medium | Detect stalls, return to the best snapshot |
-| Assembled blocks do not look good enough | Medium | Route to image-to-3D, set the right expectations |
-| Raw bpy causes harm | Low if the default is kept | Sandbox, not used by default |
+**Running commands**
 
-### Open decisions
+- Each project has an allowlist of commands, empty by default.
+- A command runs only if it **matches one line exactly**. Others are skipped, recorded in the result and reported to Carbon.
+- An allowed command still runs code Carbon has just written, with the user's full permissions. This is not a sandbox.
+- If Carbon edits a file that defines commands (`package.json`, `Makefile`, test configuration...), commands stop running automatically for that session.
 
-- [ ] Whether the machine has a discrete GPU and how much VRAM. This chooses between the local image-to-3D branch and Tripo.
-- [ ] Which Gemini account to use. The project owner handles this part.
-- [ ] Whether image input through the Gemini-API library is stable enough for a visual loop. Measure in Phase 0.
-- [ ] Whether to plug in the official API through a personal key as a fallback.
-- [ ] The cap on loop iterations and on Gemini calls per product.
+**Undo all:** only for the run being viewed, in reverse order. Files changed since by something else are left alone and listed.
 
-### Completion criteria
+**Restoring from the snapshot:** for files the first step cannot restore, for example when an allowed command reformatted them. The result page lists the files that differ from the snapshot. The owner picks files, sees the diff and confirms, because the tool cannot tell a command's changes from the owner's own edits. It is never automatic.
 
-1. From a hard-surface prompt, the app produces a GLB that opens in Three.js and passes the deterministic checks without manual fixes.
-2. The loop stops by itself on the right conditions and can return to a snapshot.
-3. Approved versions are not overwritten and the history can be reviewed.
-4. When Gemini fails, the app switches to manual paste without losing state.
-5. Rerunning the sample scene set gives results that meet the checklist.
+Other effects of commands, such as database changes or packages installed, cannot be undone. The UI must say so.
 
-## References
+## 7. When to stop
 
-The source code of the three repos below was downloaded and read on 2026-12-18. The figures for Tripo pricing, VRAM and free quotas come from an earlier lookup in the same project and have not been reopened for confirmation, so they are for reference only.
+| Situation | What the tool does |
+|---|---|
+| Quota used up | Pause, with a resume button |
+| Not on Carbon or not High thinking | Select again once, pause if that fails |
+| Captcha, warning or sign-in request | Stop every session completely, only the owner can reopen them |
+| Past the send limit in section 1 (adjustable) | Stop and show what there is |
+| JSON present but broken, fix already requested twice | Stop |
+| Refusal matching a known pattern | Remind it of the format once, stop if it still refuses |
+| Reply not recognized as anything | Pause, **send nothing more** |
+| The same command fails with the same exit code 3 times in a row | Stop |
+| Unknown page layout, extension connection lost | Pause and switch to copy and paste |
+| Not sure whether the prompt was sent | Pause, **do not send again** |
+| Reply still not finished after 15 minutes (adjustable) | Pause, **do not send again**, keep the chat open so the reply can be collected later |
+| Backend, Chrome or the machine stopped during a run | On the next start the run is paused, never resumed by itself. A command that was running counts as failed and is not rerun |
 
-- [HanaokaYuzu/Gemini-API](https://github.com/HanaokaYuzu/Gemini-API)
-- [Sophomoresty/gemini-web2api](https://github.com/Sophomoresty/gemini-web2api)
-- [javedhamzabwn/gemini-web2api](https://github.com/javedhamzabwn/gemini-web2api)
-- Plan v0.1 written by the project owner (`ai-3d-studio-plan.md`), the basis for the states and phases.
+Only one session runs at a time, and a reply is fully handled before the next send. There is always a **Stop** button.
+
+## 8. Bugs in the source
+
+Fixed on 2026-12-24, with automatic tests in `backend/tests` except for `start.ps1`:
+
+- [x] `reply_json.py` took the first `{`, so a sentence with `{...}` before the JSON block caused an error.
+- [x] When Carbon refused to use the tool, it was asked to "fix the JSON", which was not the cause. It is now reminded of the format.
+- [x] `tools/reading.py`: `src/**/*.ts` missed files directly in `src`, and `*.{ts,vue}` matched nothing.
+- [x] `start.ps1`: if installing Python or npm packages failed partway, the next run skipped the install.
+- [x] `progress.py`: a version not yet scored, or one from an earlier stage, could be picked as the best.
+
+Open:
+
+- [ ] Building and rendering have never run in a real Blender. This is part of step 2 in section 10.
+- [ ] If needed: files that are not UTF-8 (such as Shift-JIS) cannot be read.
+
+## 9. Further ideas
+
+**Will do**
+
+1. Scan for passwords and API keys in the content before sending. Must exist before any code is sent automatically (step 4).
+2. Project notebook: structure, conventions, how to run tests, sent at the start of each task (step 6).
+3. Gather related files into the first turn (step 6).
+4. Carbon reviews its own changes in a new chat before reporting done (step 6).
+
+**Later:** attaching a GitHub repo, sending images with coding tasks, ready-made task templates, turn statistics, working on a separate copy of the project, handing over to Antigravity when the quota runs out, cleaning up old images and 3D versions, a UI inside VS Code (separate design).
+
+## 10. Order of work
+
+1. ~~**Fix the bugs in section 8**, with tests.~~ Done.
+2. **Try it by hand in the current UI.** Install Blender 4.5 LTS, make one chair, and do 3 real coding tasks with Carbon High. Record the number of turns, broken JSON, quota used, longest prompt the web accepts, longest reply time, samples of replies without JSON, and what the page looks like in a new chat.
+   *Continue if:* at least 2 of the 3 coding tasks are finished, each in 15 turns or fewer, clearly better than the regular model; the chair can be built and improves after revisions. If one part fails, stop that part.
+3. **Move the frontend to Svelte**, keeping the same features and API. Delete the Vue version only once the new one can do everything it did.
+4. **Connect to Gemini.** Build the password scan first. Start with a Tampermonkey script that fills in the prompt and collects the reply, while the owner clicks send. If that works, build the extension, with a **Send automatically** button for each turn. Every stop condition related to the account must exist from this step. Copy and paste stays the default.
+   *Continue if:* 20 turns in a row without a lost or mixed-up reply, and no warning on the account.
+5. **Automatic runs for Blender**, with the stage rules in section 5. Comes before code because Carbon only returns shapes in a fixed format and runs no commands, and the source already has scoring.
+6. **Automatic runs for code:** command allowlist, git snapshot and restore, result page, undo all, and ideas 2 to 4 in section 9.
+
+## 11. Technical constraints
+
+- **Backend:** FastAPI with MySQL. The project has no migration tool yet, so prefer new tables over new columns. Keep the `X-Studio-Client` header and listen only on `127.0.0.1`.
+- **Frontend:** plain Svelte with Vite, no SvelteKit, Tabler, Bootstrap or Tailwind. Reuse the existing CSS, API client and 3D code. Write the routing by hand because there are only 4 pages.
+- **Frontend packages:** `svelte`, `vite`, `@sveltejs/vite-plugin-svelte`, `typescript`, `svelte-check`, `three`, `@types/three`. `three` loads only when a model page is opened.
+- **Extension:** Manifest V3, only Chrome on Windows for now. Requests access only to `gemini.google.com` and the backend, and does not read cookies. Must work while the Gemini tab is in the background. Code that recognizes the Gemini page stays in one place and does not depend on the display language.
+- **Automatic tests** are required for stopping, stage changes, the command allowlist, undo and reading replies.
+
+**Left to whoever builds it:** how the extension and backend communicate, the table structure, how to tell that Carbon has finished replying, the UI layout, and when to open a new chat because the old one is too long.

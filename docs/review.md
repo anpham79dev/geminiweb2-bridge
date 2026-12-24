@@ -1,6 +1,6 @@
 # Critique and weaknesses of AI 3D Studio
 
-Dated 2026-12-18. A critique of [plan.md](plan.md) v1.0.
+Dated 2026-12-18. Kept as history: it critiques [plan v1.0](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md), which the current [plan.md](plan.md) replaces.
 
 ## Conclusion
 
@@ -14,8 +14,8 @@ The three approaches in section 7 should be compared before writing the app.
 
 ### 1.1. Effort is misplaced relative to the goal
 
-- Hard-surface objects: the quality ceiling is set by the operation set. The loop can fix errors such as wrong proportions or floating parts, but it does not turn block assembly into a beautiful model. The plan also notes this limit at [line 106](plan.md#L106).
-- Organic: quality is determined mainly by Tripo or Hunyuan. The app only cleans up the mesh, normalizes scale and stores versions. The plan says the loop "can only make coarse corrections" at [line 107](plan.md#L107).
+- Hard-surface objects: the quality ceiling is set by the operation set. The loop can fix errors such as wrong proportions or floating parts, but it does not turn block assembly into a beautiful model. The plan also notes this limit at [line 106](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md?plain=1#L106).
+- Organic: quality is determined mainly by Tripo or Hunyuan. The app only cleans up the mesh, normalizes scale and stores versions. The plan says the loop "can only make coarse corrections" at [line 107](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md?plain=1#L107).
 
 ### 1.2. Not yet compared with cheaper options
 
@@ -38,7 +38,7 @@ AI-drawn images often have soft detail, decorative patterns and inconsistent per
 
 | # | Weakness | Consequence | Fix |
 | --- | --- | --- | --- |
-| 1 | It is unclear whether the source of truth is the scene JSON ([line 34](plan.md#L34)) or the gradually modified Blender scene ([line 67](plan.md#L67)) | JSON and scene diverge, hard to restore and hard to rebuild | JSON is the original, operations edit only the JSON, Blender rebuilds from the JSON |
+| 1 | It is unclear whether the source of truth is the scene JSON ([line 34](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md?plain=1#L34)) or the gradually modified Blender scene ([line 67](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md?plain=1#L67)) | JSON and scene diverge, hard to restore and hard to rebuild | JSON is the original, operations edit only the JSON, Blender rebuilds from the JSON |
 | 2 | The checklist has no origin | No way to know when it is "met" | Generate a checklist for each object, which you approve together with the concept |
 | 3 | There is no scoring formula | "No progress" and "best snapshot" cannot be computed | Score = errors detected by code + critic score, with severe errors rejected outright |
 | 4 | Only one operation per turn | Too many calls, easy to hit account limits | The first turn generates the whole scene, later turns make corrections in groups |
@@ -56,7 +56,7 @@ A cost example: 10 iterations, each with one correction call and one critic call
 - **Manual paste is hard to use in practice.** By the example above, 10 iterations means 20 pastes with many images. This approach can rescue one stuck step; it cannot replace the whole loop.
 - **Manual paste is not an independent fallback.** If the account is blocked, the web cannot be used either.
 - **The official API is ranked too low.** This API supports returning JSON according to a schema, exactly what the loop needs. It should be measured right in Phase 0 instead of being left as an option.
-- **Results are not exactly repeatable.** The model on the web side can change, so the criterion "rerunning the sample scene set gives results that meet the checklist" ([line 228](plan.md#L228)) can fail even when the code has not changed. Gemini responses should be saved so the code part can be tested separately.
+- **Results are not exactly repeatable.** The model on the web side can change, so the criterion "rerunning the sample scene set gives results that meet the checklist" ([line 228](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md?plain=1#L228)) can fail even when the code has not changed. Gemini responses should be saved so the code part can be tested separately.
 
 ## 4. Weaknesses in the organic and hybrid branches
 
@@ -67,7 +67,7 @@ A cost example: 10 iterations, each with one correction call and one critic call
 
 ## 5. Operational and security weaknesses
 
-- **There is no state for waiting on manual paste.** Criterion 4 requires that no state be lost when Gemini fails, but the list at [line 130](plan.md#L130) has no `waiting_manual_input`.
+- **There is no state for waiting on manual paste.** Criterion 4 requires that no state be lost when Gemini fails, but the list at [line 130](https://github.com/anpham79dev/geminiweb2-bridge/blob/8ff2fa581f505b42cf8901235947910e89307211/docs/plan.md?plain=1#L130) has no `waiting_manual_input`.
 - **The persistent Blender has no plan for crashes or hangs.** It needs a timeout, automatic restart and rebuilding from JSON. `bpy` commands must run on the main thread, so the RPC needs a queue.
 - **The phrase "one process" is misleading.** Blender must be a separate process: the new `bpy` version requires exactly Python 3.13, while the machine has 3.14.
 - **The cookie grants access to the Google account, not just Gemini.** Leaking this file is more serious than leaking an API key.
