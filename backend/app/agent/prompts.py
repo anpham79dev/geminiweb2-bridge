@@ -1,6 +1,7 @@
 """Agent prompts. The first turn or a new chat gets the full context, later turns only the results."""
 
 from ..database import AgentAction, AgentSession, AgentTurn
+from ..prompts.shared import join_sections, section
 from .tools.listing import list_files
 from .workspace import Workspace
 
@@ -50,21 +51,21 @@ def _full_prompt(session: AgentSession, turn: AgentTurn, earlier: list[AgentTurn
     history = "\n\n".join(_history_entry(t) for t in earlier[:-1])
     if earlier:
         history = f"{history}\n\n{_history_entry(earlier[-1], full=True)}".strip()
-    return _join(
+    return join_sections(
         "You are a coding agent working on a real project on the user's machine, through the actions below.",
-        _section("Mode", MODES[session.mode]),
-        _section("Rules", RULES),
-        _section("Format", FORMAT),
-        _section("Project files", list_files(Workspace(session.workspace))),
-        _section("Earlier conversation", history),
-        _section("User request", turn.user_message or "Continue the work based on the results above."),
+        section("Mode", MODES[session.mode]),
+        section("Rules", RULES),
+        section("Format", FORMAT),
+        section("Project files", list_files(Workspace(session.workspace))),
+        section("Earlier conversation", history),
+        section("User request", turn.user_message or "Continue the work based on the results above."),
     )
 
 
 def _follow_up(session: AgentSession, turn: AgentTurn, previous: AgentTurn) -> str:
-    return _join(
-        _section("Action results", _results(previous.actions)),
-        _section("User says", turn.user_message),
+    return join_sections(
+        section("Action results", _results(previous.actions)),
+        section("User says", turn.user_message),
         f"{MODES[session.mode]}\nContinue, keeping the rules and JSON format given at the start of the chat.",
     )
 
@@ -98,11 +99,3 @@ STATUS_TEXT = {
     "rejected": "rejected by the user",
     "undone": "undone by the user",
 }
-
-
-def _section(title: str, body: str) -> str:
-    return f"# {title}\n{body}" if body else ""
-
-
-def _join(*parts: str) -> str:
-    return "\n\n".join(part for part in parts if part)

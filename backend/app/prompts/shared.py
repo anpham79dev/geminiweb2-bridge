@@ -15,5 +15,15 @@ ONLY_JSON = (
 )
 
 
+def section(title: str, body: str) -> str:
+    """Empty sections are dropped entirely instead of leaving a bare heading."""
+    body = body.strip()
+    return f"# {title}\n{body}" if body else ""
+
+
+def join_sections(*parts: str) -> str:
+    return "\n\n".join(part for part in parts if part)
+
+
 def dump_json(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))

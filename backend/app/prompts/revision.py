@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from .scene_format import FORMAT
-from .shared import ONLY_JSON, STAGE_GOALS, dump_json
+from .shared import ONLY_JSON, STAGE_GOALS, dump_json, join_sections, section
 
 EMPTY_VALUES = ("", None, [], False)
 
@@ -33,27 +33,20 @@ class RevisionContext:
 
 
 def revision_prompt(ctx: RevisionContext) -> str:
-    sections = [
+    return join_sections(
         _introduction(ctx),
-        _section("Original request", ctx.prompt),
-        _section("Current stage", STAGE_GOALS[ctx.stage]),
-        _section("Measurements from Blender", _metrics(ctx.report["metrics"])),
-        _section("Errors detected by code", _findings(ctx.report["findings"])),
-        _section("Critic's comments", _critique(ctx.critic_issues)),
-        _section("Project owner's feedback (highest priority)", ctx.note),
-        _section("Current scene", dump_json(_compact(ctx.scene))),
-        _section("Locked parts, must not be edited", ", ".join(ctx.locked_parts)),
-        _section("How to work", INSTRUCTIONS.format(reference="concept" if ctx.has_concept else "request")),
-        _section("Format", FORMAT),
-        _section("Return", f"{ONLY_JSON}\n{REPLY_SHAPE}"),
-    ]
-    return "\n\n".join(section for section in sections if section)
-
-
-def _section(title: str, body: str) -> str:
-    """Drop empty sections entirely instead of leaving a bare heading."""
-    body = body.strip()
-    return f"# {title}\n{body}" if body else ""
+        section("Original request", ctx.prompt),
+        section("Current stage", STAGE_GOALS[ctx.stage]),
+        section("Measurements from Blender", _metrics(ctx.report["metrics"])),
+        section("Errors detected by code", _findings(ctx.report["findings"])),
+        section("Critic's comments", _critique(ctx.critic_issues)),
+        section("Project owner's feedback (highest priority)", ctx.note),
+        section("Current scene", dump_json(_compact(ctx.scene))),
+        section("Locked parts, must not be edited", ", ".join(ctx.locked_parts)),
+        section("How to work", INSTRUCTIONS.format(reference="concept" if ctx.has_concept else "request")),
+        section("Format", FORMAT),
+        section("Return", f"{ONLY_JSON}\n{REPLY_SHAPE}"),
+    )
 
 
 def _introduction(ctx: RevisionContext) -> str:
