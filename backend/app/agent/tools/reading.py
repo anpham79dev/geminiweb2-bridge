@@ -25,14 +25,16 @@ def read_file(workspace: Workspace, path: str, start_line: int, end_line: int | 
 def search(workspace: Workspace, text: str, glob: str) -> str:
     is_match = compile_glob(glob)
     matches: list[str] = []
+    searched = 0
     for path in iter_files(workspace):
         name = workspace.relative(path)
         if not is_match(name):
             continue
+        searched += 1
         matches.extend(_search_file(path, name, text.lower()))
         if len(matches) >= MAX_MATCHES:
             return "\n".join(matches[:MAX_MATCHES]) + f"\n… stopped at {MAX_MATCHES} results"
-    return "\n".join(matches) or "No matches found."
+    return "\n".join(matches) or f"No matches found in {searched} files."
 
 
 def _search_file(path, name: str, needle: str) -> list[str]:

@@ -9,10 +9,12 @@ WILDCARDS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 
 
 def compile_glob(glob: str) -> Callable[[str], bool]:
-    """A glob without a slash matches the file name in any folder."""
+    """A glob without a slash matches the file name in any folder. A final /* covers subfolders too."""
     glob = glob.strip().replace("\\", "/").removeprefix("./")
     if "/" not in glob:
         glob = f"**/{glob}"
+    if glob.endswith("/*"):
+        glob += "*"
     pattern = re.compile(_to_regex(glob), re.IGNORECASE | re.DOTALL)
     return lambda path: pattern.fullmatch(path) is not None
 

@@ -20,6 +20,7 @@ class GlobTest(unittest.TestCase):
             "*.ts": ("a.ts", "src/b.ts", "src/deep/er/d.ts", "src/[id].ts"),
             "src/**/*.ts": ("src/b.ts", "src/deep/er/d.ts", "src/[id].ts"),
             "src/*.ts": ("src/b.ts", "src/[id].ts"),
+            "src/*": ("src/b.ts", "src/c.vue", "src/deep/er/d.ts", "src/[id].ts"),
             "./src/**": ("src/b.ts", "src/c.vue", "src/deep/er/d.ts", "src/[id].ts"),
             "*.{vue,py}": ("src/c.vue", "test/e.py"),
             "{src,test}/**/*.{vue,p?}": ("src/c.vue", "test/e.py"),
@@ -53,6 +54,11 @@ class WorkspaceTest(unittest.TestCase):
         (self.root / ".env").write_text("needle")
         self.assertEqual(search(self.workspace, "needle", "src/**/*.{ts,vue}"), "src/a.ts:1: needle")
         self.assertNotIn(".env", search(self.workspace, "needle", "*"))
+
+    def test_search_says_how_many_files_it_covered(self):
+        (self.root / "a.ts").write_text("x")
+        self.assertEqual(search(self.workspace, "needle", "*.ts"), "No matches found in 1 files.")
+        self.assertEqual(search(self.workspace, "needle", "*.py"), "No matches found in 0 files.")
 
     def test_edit_keeps_crlf_and_can_be_undone(self):
         file = self.root / "a.txt"
