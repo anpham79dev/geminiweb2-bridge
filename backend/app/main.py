@@ -10,6 +10,8 @@ from .agent.review import fail_interrupted
 from .api import router
 from .api.errors import register_error_handlers
 from .api.security import register_security
+from .auto.runner import runner
+from .auto.runs import pause_interrupted
 from .config import APP_HOST, APP_PORT, FRONTEND_DIST
 from .database import engine, init_db
 from .worker import worker
@@ -18,9 +20,12 @@ from .worker import worker
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    pause_interrupted()
     fail_interrupted()
     worker.start()
+    runner.start()
     yield
+    runner.stop()
     worker.stop()
     engine.dispose()
 
