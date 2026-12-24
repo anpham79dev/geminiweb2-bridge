@@ -15,4 +15,5 @@ class InvalidReply(Exception):
 
     def __init__(self, cause: ValueError):
         super().__init__(describe_error(cause))
+        self.cause = cause
         self.repair_prompt = missing_json_prompt() if isinstance(cause, MissingJson) else repair_prompt(str(self))

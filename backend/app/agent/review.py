@@ -39,10 +39,10 @@ def approve_changes(session_id: int) -> None:
         continue_if_ready(session)
 
 
-def reject(action_id: int, reason: str) -> int:
+def reject(action_id: int, reason: str, status: str = "rejected") -> int:
     with SessionLocal.begin() as s:
         action = lock_action(s, action_id, "pending")
-        action.status, action.result = "rejected", reason
+        action.status, action.result = status, reason
         continue_if_ready(action.turn.session)
         return action.turn.session_id
 

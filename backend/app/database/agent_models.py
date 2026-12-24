@@ -15,7 +15,7 @@ class AgentSession(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(120))
     workspace: Mapped[str] = mapped_column(String(1000))
-    mode: Mapped[str] = mapped_column(String(8), default="edit")  # ask | edit
+    mode: Mapped[str] = mapped_column(String(8), default="edit")  # ask | edit | auto
     created_at: Mapped[datetime] = mapped_column(default=now)
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
 
@@ -51,7 +51,7 @@ class AgentAction(Base):
     position: Mapped[int]
     type: Mapped[str] = mapped_column(String(24))
     payload: Mapped[dict]
-    # pending | running | done | failed | rejected | undone
+    # pending | running | done | failed | rejected | skipped | undone
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     result: Mapped[str] = mapped_column(LONGTEXT, default="")
     diff: Mapped[str] = mapped_column(LONGTEXT, default="")
