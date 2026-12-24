@@ -9,7 +9,6 @@ from ..domain.scene import Scene
 from .errors import Conflict, InvalidReply
 from .projects import CONCEPT_STATUSES
 from .queries import get_editable_model, get_open_project, get_ready_model
-from .reply_json import describe_error
 from .reply_parser import parse_reply
 from .versions import create_version, queue_build
 
@@ -24,8 +23,9 @@ def submit_reply(s: Session, project_id: int, kind: str, version_id: int | None,
         reply = parse_reply(kind, text)
         scene = _next_scene(project, base, reply)
     except ValueError as exc:  # includes pydantic's ValidationError
-        step.error = describe_error(exc)
-        return InvalidReply(step.error)
+        invalid = InvalidReply(exc)
+        step.error = str(invalid)
+        return invalid
     step.parsed = reply.model_dump(mode="json")
     if scene is None:
         base.critic_score = reply.score

@@ -1,4 +1,5 @@
-from ..prompts import repair_prompt
+from ..prompts import missing_json_prompt, repair_prompt
+from .reply_json import MissingJson, describe_error
 
 
 class NotFound(Exception):
@@ -10,8 +11,8 @@ class Conflict(Exception):
 
 
 class InvalidReply(Exception):
-    """Gemini's JSON is invalid; comes with a ready-made repair prompt."""
+    """Gemini's reply is unusable; comes with a ready-made prompt that matches the cause."""
 
-    def __init__(self, error: str):
-        super().__init__(error)
-        self.repair_prompt = repair_prompt(error)
+    def __init__(self, cause: ValueError):
+        super().__init__(describe_error(cause))
+        self.repair_prompt = missing_json_prompt() if isinstance(cause, MissingJson) else repair_prompt(str(self))

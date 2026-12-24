@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import AgentAction, AgentSession, AgentTurn, now
 from ..services.errors import Conflict, InvalidReply
-from ..services.reply_json import describe_error, extract_json
+from ..services.reply_json import extract_json
 from .actions import FILE_CHANGES, Action, AgentReply, ListFiles, ReadFile, RunCommand, require_allowed
 from .errors import ToolError
 from .queries import find_open_turn, get_session
@@ -26,8 +26,9 @@ def submit_reply(s: Session, session_id: int, text: str) -> InvalidReply | None:
         reply = AgentReply.model_validate(extract_json(text))
         require_allowed(reply, session.mode)
     except ValueError as exc:
-        turn.error = describe_error(exc)
-        return InvalidReply(turn.error)
+        invalid = InvalidReply(exc)
+        turn.error = str(invalid)
+        return invalid
     _accept(session, turn, reply)
     return None
 
